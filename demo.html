@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Liquidity Copilot — demo</title>
+<style>
+  :root { --bg:#0b0e14; --card:#141925; --line:#232b3d; --txt:#e8edf6; --mut:#8b96ac; --acc:#4f8cff; --ok:#00d09a; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--txt); font:15px/1.6 ui-monospace, "Cascadia Code", Consolas, monospace; padding:40px 24px; }
+  .wrap { max-width:900px; margin:0 auto; }
+  h1 { font-size:28px; letter-spacing:-.02em; font-family:system-ui, sans-serif; }
+  .sub { color:var(--mut); font-family:system-ui, sans-serif; margin:8px 0 30px; }
+  .sub b { color:var(--acc); }
+  .term { background:#080b11; border:1px solid var(--line); border-radius:12px; margin-bottom:26px; overflow:hidden; }
+  .bar { background:#10151f; padding:9px 14px; color:var(--mut); font-size:12.5px; border-bottom:1px solid var(--line); font-family:system-ui, sans-serif; }
+  .body { padding:18px 20px; white-space:pre-wrap; font-size:13.5px; line-height:1.75; }
+  .p { color:var(--ok); } .d { color:#ffb454; } .c { color:var(--mut); }
+  .cap { font-family:system-ui, sans-serif; font-size:13px; color:var(--mut); margin:-14px 0 26px 6px; }
+  .badge { display:inline-block; background:#1a2333; border:1px solid var(--line); color:var(--acc); border-radius:20px; padding:3px 12px; font-size:12px; font-family:system-ui, sans-serif; margin:0 6px 6px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Liquidity Copilot</h1>
+  <p class="sub">A grounded agent for the Solana launchpad ecosystem — <b>research · monitoring · decisions · actions</b>. Every number is traceable to a CoinGecko onchain snapshot. Built for the CoinGecko × Superteam hackathon, AI Agents track.</p>
+  <div>
+    <span class="badge">CoinGecko /onchain/pools/megafilter</span>
+    <span class="badge">networks=solana</span>
+    <span class="badge">immutable SQLite snapshots</span>
+    <span class="badge">Solscan-linked citations</span>
+    <span class="badge">4,700+ pools tracked</span>
+  </div>
+  <br>
+
+  <div class="term">
+    <div class="bar">monitoring + actions — copilot.py watch (live megafilter poll)</div>
+    <div class="body">{"event": "new_pool", "pool_id": "solana_57BExYyTaqnjgy4EKH3D6BUvwCZURTTpJBBoFDyMSAao",
+ "dex": "pumpswap", "name": "CALLING / SOL", "reserve_usd": 67686.11,
+ "created_at": "2026-12-06T00:33:53Z",
+ "link": "https://solscan.io/account/57BExYyTaqnjgy4EKH3D6BUvwCZURTTpJBBoFDyMSAao"}</div>
+  </div>
+  <p class="cap">Real event caught live: a fresh pumpswap launch cleared the $60k alert rule minutes after creation. JSON events fan out to any notifier (X / Telegram / webhook).</p>
+
+  <div class="term">
+    <div class="bar">research — copilot.py ask (grounded Q&amp;A over snapshots)</div>
+    <div class="body">$ copilot.py ask <span class="c">"best launchpad"</span>
+<span class="p">Best launchpad by survival (≥$10,000 liquidity): raydium-clmm — 14 of 24 pools (58.3%).
+ Source: CoinGecko snapshots in this db.</span>
+
+$ copilot.py ask <span class="c">"worst"</span>
+<span class="d">Worst: manifest — 0 of 22 pools (0.0%). Note: pump.fun understates outcomes —
+ successful curves graduate to pumpswap.</span>
+
+$ copilot.py ask <span class="c">"new arrivals"</span>
+<span class="p">New arrivals in snapshot 2026-12-05T23:50Z: YEARHORN / SOL ($898,665),
+ INKLOCK / SOL ($694,694), VIRTUAL / SOL ($399,613)…</span></div>
+  </div>
+  <p class="cap">Answers come from SQL over immutable snapshots — with the pump.fun graduation mechanic modeled in, not ignored.</p>
+
+  <div class="term">
+    <div class="bar">decisions + actions — copilot.py brief (daily briefing, every claim cited)</div>
+    <div class="body"><span class="c"># Solana Launchpad Briefing — snapshot 2026-12-05T23:50Z</span>
+
+<span class="c">## Threshold crossings — 1 gained / 0 lost ≥ $10,000</span>
+- ⬆ <span class="p">Amika / SOL</span> (pumpswap): $9,093 → $10,021 · 24h vol $13,162
+  · <span class="c">solana_4DeZm4Gk… → solscan.io/account/4DeZm4Gk…</span>
+
+<span class="c">## New arrivals — 10 tracked (top by launch liquidity)</span>
+- 🆕 <span class="p">YEARHORN / SOL</span> (fluxbeam): launch liquidity $898,665
+- 🆕 <span class="p">INKLOCK / SOL</span> (fluxbeam): launch liquidity $694,694
+
+<span class="c">## Biggest movers (|Δliquidity| ≥ $5,000)</span>
+- 📉 <span class="d">QNT / USDC</span> (raydium-clmm): $4.45B → $4.34B (-110,711,411)</div>
+  </div>
+  <p class="cap">Publish-ready markdown: threshold crossings, arrivals, movers, survivors — each row carries pool id, snapshot window and a Solscan link. Zero invented numbers.</p>
+
+  <div class="term">
+    <div class="bar">architecture</div>
+    <div class="body">CoinGecko /onchain/pools/megafilter <span class="c">(networks=solana)</span>
+   │  fetcher.py — age bands → immutable SQLite snapshots
+   ▼
+ data.db <span class="c">(pool_id, snapshot_at, reserve, volume, fdv, dex)</span>
+   ├── brief  → markdown briefing <span class="c">→ X / TG / email</span>
+   ├── ask    → grounded answers <span class="c">(SQL intents)</span>
+   ├── scan   → threshold crossings + movers <span class="c">(explicit rules)</span>
+   └── watch  → live poll → JSON alert events <span class="c">→ notifiers</span>
+
+github.com/printing-press/liquidity-copilot · @ivforge_dev</div>
+  </div>
+</div>
+</body>
+</html>
